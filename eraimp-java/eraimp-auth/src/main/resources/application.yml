@@ -1,0 +1,50 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: eraimp-auth
+
+  # 数据源配置
+  datasource:
+    driver-class-name: com.mysql.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/eraimp?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai
+    username: eraimp
+    password: ${ERAIMP_DB_PASSWORD:eraimp123}
+
+  # Flyway 禁用
+  flyway:
+    enabled: false
+
+  # Jackson 配置
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+    default-property-inclusion: non_null
+
+# MyBatis Plus 配置
+mybatis-plus:
+  mapper-locations: classpath:mapper/**/*.xml
+  type-aliases-package: com.eraimp.auth.entity
+  global-config:
+    db-config:
+      id-type: auto
+      logic-delete-field: isDeleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+# JWT 配置
+eraimp:
+  jwt:
+    # JWT密钥（至少32字节）
+    secret: eraimp-secret-key-for-jwt-token-generation-2024
+    # JWT过期时间（毫秒），默认24小时
+    expiration: 86400000
+
+logging:
+  level:
+    com.eraimp: debug
+    org.springframework.web: info

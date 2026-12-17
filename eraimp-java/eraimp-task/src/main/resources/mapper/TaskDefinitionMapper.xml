@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.eraimp.task.mapper.TaskDefinitionMapper">
+
+  <!-- 基础列 -->
+  <sql id="Base_Column_List">
+    id, task_name, task_code, task_type, description, dag_json,
+    skill_id, status, priority, timeout, retry_count,
+    created_at, updated_at, created_by, updated_by, is_deleted
+  </sql>
+
+  <!-- 根据ID查询 -->
+  <select id="selectById" parameterType="java.lang.Long" resultType="com.eraimp.task.entity.TaskDefinition">
+    SELECT <include refid="Base_Column_List"/>
+    FROM task_definition
+    WHERE id = #{id} AND is_deleted = 0
+  </select>
+
+
+
+</mapper>

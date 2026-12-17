@@ -1,0 +1,133 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: eraimp-gateway
+
+  # Redis：读取若依在线会话（login_tokens:{uuid}）
+  redis:
+    host: localhost
+    port: 6379
+    database: 0
+    password: int@SYS0531
+    timeout: 10s
+
+  # Spring Cloud Gateway 路由配置
+  cloud:
+    gateway:
+      routes:
+        # 过渡期：旧的登录入口直接转发到若依登录，使登录入口统一到若依
+        - id: ruoyi-login
+          uri: http://localhost:8100
+          order: -1
+          predicates:
+            - Path=/api/v1/auth/login
+          filters:
+            - RewritePath=/api/v1/auth/login,/login
+
+        # 认证服务路由
+        - id: eraimp-auth
+          uri: http://localhost:8081
+          predicates:
+            - Path=/api/v1/auth/**
+
+        # 设备管理服务路由
+        - id: eraimp-device
+          uri: http://localhost:8090
+          predicates:
+            - Path=/api/v1/devices/**,/api/v1/robots/**,/api/v1/adapters/**
+
+        # 任务管理服务路由
+        - id: eraimp-task
+          uri: http://localhost:8085
+          predicates:
+            - Path=/api/v1/tasks/**,/api/v1/simulations/**
+
+        # 地图服务路由
+        - id: eraimp-map
+          uri: http://localhost:8092
+          predicates:
+            - Path=/api/v1/maps/**
+
+        # 资源服务路由
+        - id: eraimp-resource
+          uri: http://localhost:8093
+          predicates:
+            - Path=/api/v1/resource/**
+
+        # 调度服务路由
+        - id: eraimp-scheduling
+          uri: http://localhost:8087
+          predicates:
+            - Path=/api/v1/scheduling/**
+
+        # 通知告警服务路由
+        - id: eraimp-notification
+          uri: http://localhost:8097
+          predicates:
+            - Path=/api/v1/alarms/**,/api/v1/alarm-rules/**,/api/v1/notification/**
+
+        # ===== 功能补全域路由（P0） =====
+
+        # 设备服务扩展域：OTA / 设备影子 / 维保 / 轨迹 / 电子围栏 / 设施联动 / 设备台账
+        - id: eraimp-device-enhance
+          uri: http://localhost:8090
+          predicates:
+            - Path=/api/v1/ota/**,/api/v1/shadows/**,/api/v1/maintenance/**,/api/v1/tracks/**,/api/v1/fences/**,/api/v1/iot/**,/api/v1/assets/**,/api/v1/plugin/**
+
+        # 任务服务扩展域：定时计划 / 任务审批 / 回充策略
+        - id: eraimp-task-enhance
+          uri: http://localhost:8085
+          predicates:
+            - Path=/api/v1/schedule/**,/api/v1/approvals/**,/api/v1/charge/**
+
+        # 告警通知扩展域：通知渠道 / 升级规则 / 抑制规则
+        - id: eraimp-notification-enhance
+          uri: http://localhost:8097
+          predicates:
+            - Path=/api/v1/alarm/**
+
+        # 资源服务扩展域：运营看板 / AI 巡检 / 开放平台 / 租户 / 算法接入
+        - id: eraimp-resource-enhance
+          uri: http://localhost:8093
+          predicates:
+            - Path=/api/v1/operation/**,/api/v1/ai/**,/api/v1/open/**,/api/v1/tenants/**,/api/v1/algorithm/**
+
+        # 地图服务扩展域：任务编排（地图/区域/导航点/业务对象/作业动作/路线）
+        - id: eraimp-map-enhance
+          uri: http://localhost:8092
+          predicates:
+            - Path=/api/v1/orchestrate/**
+
+      # 跨域配置
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowed-origin-patterns: "*"
+            allowed-methods: "*"
+            allowed-headers: "*"
+            allow-credentials: true
+            max-age: 3600
+
+# 若依统一鉴权：网关校验令牌后，向下游透传身份请求头
+eraimp:
+  ruoyi:
+    token:
+      # 必须与若依后端（ruoyi-admin application.yml）的 token.secret 完全一致
+      secret: hoXxgRQhlbwMgZxjC3lEAaaUlf0RgqTZ6snDEdYKm67IFgTCE3EEdHBGNDLAb8A5HWPxwteifabEdROF
+      header: Authorization
+      prefix: "Bearer "
+      session-id-claim: login_user_key
+      redis-key-prefix: "login_tokens:"
+      # 校验若依在线会话是否仍然存在（登出/踢人立即生效）
+      check-online: true
+      # 免鉴权路径
+      exclude-paths:
+        - /api/v1/auth/login
+        - /api/v1/auth/captcha
+
+logging:
+  level:
+    com.eraimp: debug
+    org.springframework.cloud.gateway: debug

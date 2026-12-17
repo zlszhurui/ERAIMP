@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.eraimp.auth.mapper.SysUserMapper">
+
+  <!-- 结果映射 -->
+  <resultMap id="sysUserResultMap" type="com.eraimp.auth.entity.SysUser">
+    <id column="id" property="id"/>
+    <result column="username" property="username"/>
+    <result column="password" property="password"/>
+    <result column="nickname" property="nickname"/>
+    <result column="email" property="email"/>
+    <result column="phone" property="phone"/>
+    <result column="status" property="status"/>
+    <result column="dept_id" property="deptId"/>
+    <result column="created_at" property="createdAt"/>
+    <result column="updated_at" property="updatedAt"/>
+    <result column="is_deleted" property="isDeleted"/>
+  </resultMap>
+
+  <!-- 基础列 -->
+  <sql id="baseColumn">
+    id, username, password, nickname, email, phone, status, dept_id,
+    created_at, updated_at, is_deleted
+  </sql>
+
+  <!-- 根据用户名查询用户 -->
+  <select id="selectUserByUsername" resultMap="sysUserResultMap">
+    SELECT <include refid="baseColumn"/>
+    FROM sys_user
+    WHERE username = #{username}
+      AND is_deleted = 0
+  </select>
+
+</mapper>

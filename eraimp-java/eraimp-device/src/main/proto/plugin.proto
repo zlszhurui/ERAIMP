@@ -1,0 +1,85 @@
+syntax = "proto3";
+
+package plugin.v1;
+
+option java_multiple_files = true;
+option java_package = "com.eraimp.device.grpc.proto";
+option java_outer_classname = "PluginProto";
+
+import "google/protobuf/struct.proto";
+
+// 插件服务：命令下发、响应、事件、心跳全部走 CommandStream 一条双向流
+// （契约来源：《元序平台机器人插件接入规范手册 V1.0》1.3.1，固定契约，不可修改）
+service PluginService {
+    rpc CommandStream(stream PluginMessage) returns (stream PlatformMessage);
+}
+
+// 插件发送给平台的消息体
+message PluginMessage {
+    oneof message {
+        StreamCommandResponse command_response = 2;    // 执行命令响应
+        StreamEvent event = 3;                         // 事件通知
+        StreamHeartbeat heartbeat = 4;                 // 心跳
+        StreamRegister register = 5;                   // 通过流注册（必须为首条消息）
+    }
+}
+
+// 平台发送给插件的消息体
+message PlatformMessage {
+    oneof message {
+        StreamCommandRequest command_request = 1;      // 执行命令请求
+        StreamHeartbeatAck heartbeat_ack = 3;           // 心跳确认
+    }
+}
+
+// 流命令请求（平台 → 插件）
+message StreamCommandRequest {
+    string request_id = 1;                     // 请求ID（响应时原样回传）
+    string robot_id = 2;                       // 机器人ID（可选）
+    string capability_id = 3;                  // 能力分类ID，如 "robot.control"
+    string command = 4;                        // 具体命令，如 "stand"
+    google.protobuf.Struct parameters = 5;     // 命令参数
+    int64 timeout_ms = 6;                      // 超时时间（毫秒）
+}
+
+// 流命令响应（插件 → 平台）
+message StreamCommandResponse {
+    string request_id = 1;                     // 对应的请求ID
+    bool success = 2;                          // 是否成功
+    google.protobuf.Struct result = 3;         // 结果
+    string error_message = 4;                  // 错误信息
+    string error_code = 5;                     // 错误代码
+    int64 duration_ms = 6;                     // 执行耗时（毫秒）
+}
+
+// 流事件通知（插件 → 平台）
+message StreamEvent {
+    string event_type = 1;                     // 事件类型，如 "robot.status.update"
+    string source = 2;                         // 事件来源
+    int64 timestamp = 3;                       // 时间戳（毫秒）
+    google.protobuf.Struct data = 4;           // 事件数据
+}
+
+// 流心跳（插件 → 平台）
+message StreamHeartbeat {
+    string plugin_id = 1;                      // 插件ID
+    int64 timestamp = 2;                       // 时间戳（毫秒）
+    string status = 3;                         // 状态："running"
+    map<string, string> metrics = 4;           // 健康指标（键名固定）
+}
+
+// 流心跳确认（平台 → 插件）
+message StreamHeartbeatAck {
+    int64 timestamp = 1;
+    bool success = 2;
+    string action = 3;                         // "continue" | "reload" | "shutdown"
+}
+
+// 通过流注册（插件 → 平台，建流后首条消息）
+message StreamRegister {
+    string name = 1;                           // 插件名称，如 "xxx-robot-plugin"
+    string vendor = 2;                         // 厂商代码
+    string version = 3;                        // 插件版本
+    map<string, string> metadata = 4;          // 元数据（device_type/model/robot_name/camera_streams 等）
+    string serial_number = 5;                  // 设备序列号（全局唯一）
+}

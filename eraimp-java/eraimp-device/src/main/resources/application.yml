@@ -1,0 +1,65 @@
+server:
+  port: 8090
+
+spring:
+  application:
+    name: eraimp-device
+
+  # 数据源配置
+  datasource:
+    driver-class-name: com.mysql.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/eraimp?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai
+    username: eraimp
+    password: ${ERAIMP_DB_PASSWORD:eraimp123}
+
+  # Flyway 禁用
+  flyway:
+    enabled: false
+
+  # Jackson 配置
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+    default-property-inclusion: non_null
+
+# MyBatis Plus 配置
+mybatis-plus:
+  mapper-locations: classpath:mapper/**/*.xml
+  type-aliases-package: com.eraimp.device.entity
+  global-config:
+    db-config:
+      id-type: auto
+      logic-delete-field: isDeleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+logging:
+  level:
+    com.eraimp: debug
+    org.springframework.web: info
+
+# 适配器文件上传配置
+adapter:
+  upload-dir: d:/ERAIMP/adapter-files
+
+# 机器狗控制桥接服务
+robot:
+  bridge-url: http://localhost:8099
+
+# 元序机器人插件协议（gRPC CommandStream 服务端）
+plugin:
+  grpc-port: 9090
+  # 驱动包目录（平台侧"驱动下载"配套）
+  driver-dir: d:/ERAIMP/driver-files
+  # 内置插件模拟器（演示/联调；生产置 false）
+  simulator:
+    enabled: true
+    target: localhost:9090
+
+spring.servlet:
+  multipart:
+    max-file-size: 100MB
+    max-request-size: 100MB
